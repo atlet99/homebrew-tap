@@ -8,7 +8,8 @@
 
 ```sh
 brew tap atlet99/tap
-brew install --cask atlet99/tap/prisma-desk
+brew install atlet99/tap/<formula>
+brew install --cask atlet99/tap/<cask> # например, prisma-desk
 ```
 
 Или всё сразу — через `Brewfile` в этом репозитории:
@@ -116,12 +117,23 @@ end
 
 </details>
 
+## Обновления пакетов
+
+Пакеты из сторонних репозиториев обновляются сами, вручную это делать не нужно:
+
+1. каждый пакет объявляет, как искать новые версии — блок `livecheck` (для GitHub-релизов: `strategy :github_latest`);
+2. запланированный workflow (`.github/workflows/bump.yml`, ежедневно) запускает `brew bump --open-pr --tap atlet99/tap`;
+3. для каждого устаревшего пакета он открывает PR, который меняет только строки `version` и `sha256`: новый артефакт скачивается, контрольные суммы пересчитываются, пакет проходит аудит.
+
+Слияние PR публикует обновление — пользователи получат его через `brew update` и `brew upgrade`. Исключить пакет из автообновления можно stanza `no_autobump!`.
+
 ## Обновление и удаление
 
 ```sh
 brew update # tap обновляется вместе со всем остальным
-brew uninstall --cask prisma-desk
-brew uninstall --zap --cask prisma-desk # плюс данные приложения
+brew uninstall <formula>
+brew uninstall --cask <cask>
+brew uninstall --zap --cask <cask> # плюс данные приложения
 brew untap atlet99/tap
 ```
 

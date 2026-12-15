@@ -1,0 +1,38 @@
+name: brew bump
+
+on:
+  schedule:
+    # Daily, 05:17 UTC — off-peak minute, GitHub cron is congested at :00.
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  bump:
+    runs-on: macos-latest
+    steps:
+      # core stays tapped (default) so audits of formulae with core
+      # dependencies resolve; only this tap is bumped.
+      - name: Set up Homebrew
+        id: set-up-homebrew
+        uses: Homebrew/actions/setup-homebrew@main
+
+      - name: Cache Homebrew Gems
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.set-up-homebrew.outputs.gems-path }}
+          key: ${{ runner.os }}-rubygems-${{ steps.set-up-homebrew.outputs.gems-hash }}
+          restore-keys: ${{ runner.os }}-rubygems-
+
+      - uses: actions/checkout@v4
+
+      # PRs opened with GITHUB_TOKEN do not trigger other workflows.
+      # To run tests.yml on bump PRs too, replace GITHUB_TOKEN below with
+      # a fine-grained PAT stored as the HOMEBREW_BUMP_TOKEN secret.
+      - name: Bump out-of-date packages
+        env:
+          HOMEBREW_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: brew bump --open-pr --no-fork --tap atlet99/tap
