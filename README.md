@@ -122,7 +122,7 @@ end
 Packages from third-party repositories stay current by themselves:
 
 1. each package declares how to find new versions — a `livecheck` block (GitHub releases: `strategy :github_latest`);
-2. a scheduled workflow (`.github/workflows/bump.yml`, daily) runs `brew bump --open-pr --tap atlet99/tap`;
+2. a scheduled workflow (`.github/workflows/autobump.yml`, daily at 09:00 GMT+3) runs `brew bump --open-pr --tap atlet99/tap`;
 3. for each out-of-date package it opens a PR that changes only the `version` and `sha256` lines, after downloading the new artifact and auditing the package.
 
 Merge the PR to publish; users then get the update through `brew update` and `brew upgrade`. Opt a package out with `no_autobump!`.
