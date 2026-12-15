@@ -125,7 +125,7 @@ end
 2. запланированный workflow (`.github/workflows/autobump.yml`, ежедневно в 09:00 GMT+3) запускает `brew bump --open-pr --tap atlet99/tap`;
 3. для каждого устаревшего пакета он открывает PR, который меняет только строки `version` и `sha256`: новый артефакт скачивается, контрольные суммы пересчитываются, пакет проходит аудит.
 
-Затем на PR включается авто-мерж: после зелёного CI он смержится сам, а пользователи получат обновление через `brew update` и `brew upgrade`. Одноразовая настройка: запушить `main`, сохранить fine-grained PAT (Contents и Pull requests: read/write, только этот репозиторий) как секрет `HOMEBREW_BUMP_TOKEN` и защитить `main` (pull requests required, обязательные проверки `test-bot (macos-26)` и `test-bot (ubuntu-latest)`). Без PAT workflow откатится на `GITHUB_TOKEN` — его PR не запускают CI, и авто-мерж просто ждёт. Исключить пакет можно stanza `no_autobump!`.
+Затем на PR включается авто-мерж: после зелёного CI он смержится сам, а пользователи получат обновление через `brew update` и `brew upgrade`. Одноразовая настройка: запушить `main`, сохранить fine-grained PAT (Contents и Pull requests: read/write, только этот репозиторий) как секрет `HOMEBREW_BUMP_TOKEN` и защитить `main` (pull requests required, обязательные проверки `test-bot (macos-15)` и `test-bot (ubuntu-latest)`). Без PAT workflow откатится на `GITHUB_TOKEN` — его PR не запускают CI, и авто-мерж просто ждёт. Исключить пакет можно stanza `no_autobump!`.
 
 ## Обновление и удаление
 

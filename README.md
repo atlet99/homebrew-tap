@@ -125,7 +125,7 @@ Packages from third-party repositories stay current by themselves:
 2. a scheduled workflow (`.github/workflows/autobump.yml`, daily at 09:00 GMT+3) runs `brew bump --open-pr --tap atlet99/tap`;
 3. for each out-of-date package it opens a PR that changes only the `version` and `sha256` lines, after downloading the new artifact and auditing the package.
 
-Auto-merge is then enabled on the PR: it merges itself once CI passes, and users get the update through `brew update` and `brew upgrade`. One-time setup: push `main`, store a fine-grained PAT (Contents and Pull requests: read/write, this repository only) as the `HOMEBREW_BUMP_TOKEN` secret, and protect `main` (pull requests required, status checks `test-bot (macos-26)` and `test-bot (ubuntu-latest)` required). Without the PAT the workflow falls back to `GITHUB_TOKEN` — its PRs do not trigger CI and auto-merge simply waits. Opt a package out with `no_autobump!`.
+Auto-merge is then enabled on the PR: it merges itself once CI passes, and users get the update through `brew update` and `brew upgrade`. One-time setup: push `main`, store a fine-grained PAT (Contents and Pull requests: read/write, this repository only) as the `HOMEBREW_BUMP_TOKEN` secret, and protect `main` (pull requests required, status checks `test-bot (macos-15)` and `test-bot (ubuntu-latest)` required). Without the PAT the workflow falls back to `GITHUB_TOKEN` — its PRs do not trigger CI and auto-merge simply waits. Opt a package out with `no_autobump!`.
 
 ## Update and remove
 
