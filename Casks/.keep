@@ -1,0 +1,2 @@
+# Casks live here. Add one with:
+#   brew create --cask --tap atlet99/tap <dmg-or-zip-url>
