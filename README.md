@@ -1,54 +1,63 @@
-# atlet99/tap — личный универсальный Homebrew tap
+English | [Русский](README.ru.md)
 
-Один tap для всех пакетов вне `homebrew/core` и `homebrew/cask`: своих CLI-инструментов
-(formulae) и GUI-приложений (casks). Ставится из одного места:
+# homebrew-tap
+
+Personal Homebrew tap: formulae and casks that are not in `homebrew/core` or `homebrew/cask`, collected from multiple upstream repositories. Versions and checksums are pinned here; the files themselves are downloaded from the upstream repositories listed below.
+
+## Install
 
 ```sh
 brew tap atlet99/tap
-brew install atlet99/tap/<formula>          # доверяет только этому пакету
-brew install --cask atlet99/tap/<cask>      # доверяет только этому пакету
+brew install --cask atlet99/tap/prisma-desk
 ```
 
-Или всё сразу одной командой (после клона репозитория):
+Or everything at once, using the `Brewfile` in this repository:
 
 ```sh
-brew bundle install   # читает Brewfile: tap + все пакеты списком
+git clone https://github.com/atlet99/homebrew-tap.git
+cd homebrew-tap
+brew bundle install
 ```
 
-## Trust (Homebrew 7+)
+> [!NOTE]
+> Homebrew 7 does not trust third-party taps by default. Installing by full name (`atlet99/tap/prisma-desk`) trusts only that package. `brew trust atlet99/tap` trusts the whole tap; `brew trust` lists what is trusted, `brew untrust atlet99/tap` revokes it.
 
-`brew tap` сам по себе пакетам не доверяет. Варианты:
+## Packages
 
-| Что нужно | Команда |
-| --- | --- |
-| Один пакет по полному имени | `brew install atlet99/tap/<имя>` (работает сразу) |
-| Короткое имя одного пакета | `brew trust --formula atlet99/tap/<имя>` и `brew install <имя>` |
-| Короткое имя cask | `brew trust --cask atlet99/tap/<имя>` и `brew install --cask <имя>` |
-| Весь tap (свои пакеты) | `brew trust atlet99/tap`, затем `brew install <имя>` |
+| Name | Type | Upstream | Install |
+| --- | --- | --- | --- |
+| `prisma-desk` | Cask | [Sheinices/prisma-desk](https://github.com/Sheinices/prisma-desk) | `brew install --cask atlet99/tap/prisma-desk` |
 
-Список доверенных: `brew trust`. Отозвать: `brew untrust atlet99/tap`.
+A new package is a new file in `Formula/` or `Casks/` plus one line in the `Brewfile`. Commit and push — everyone with this tap connected receives it via `brew update`.
 
-## Обновление и удаление
+## Add a package
 
-```sh
-brew update            # tap обновляется вместе с остальными
-brew uninstall <имя>   # или: brew uninstall --cask <имя>
-brew untap atlet99/tap
-```
-
-## Как добавить пакет
-
-### Formula (CLI, библиотеки, сервисы из исходников)
+Formula (CLI built from source):
 
 ```sh
 brew create --tap atlet99/tap https://example.com/tool-1.2.3.tar.gz
-$EDITOR "$(brew --repository)/Library/Taps/atlet99/homebrew-tap/Formula/tool.rb"
 brew audit --strict --new atlet99/tap/tool
 brew install --build-from-source atlet99/tap/tool
 brew test tool
 ```
 
-Шаблон (`Formula/tool.rb`):
+Cask (prebuilt `.dmg` / `.zip` / `.app`):
+
+```sh
+brew create --cask --tap atlet99/tap https://example.com/Tool-1.2.3.dmg
+brew audit --strict --cask atlet99/tap/tool
+brew install --cask atlet99/tap/tool
+```
+
+Minimum contents:
+
+- formula: `desc`, `homepage`, `url`, `sha256`, `license`, and a working `test` block;
+- cask: `version`, `sha256` per architecture, `url`, `name`, `desc`, `homepage`, one artifact (`app`, `pkg`, `binary`, …), and `zap` for user data.
+
+<details>
+<summary>Templates</summary>
+
+Formula:
 
 ```ruby
 class Tool < Formula
@@ -58,13 +67,11 @@ class Tool < Formula
   sha256 "0000000000000000000000000000000000000000000000000000000000000000"
   license "MIT"
 
-  depends_on "go" => :build # только если реально нужна зависимость
-
   def install
     system "./configure", "--prefix=#{prefix}"
     system "make", "install"
-    # для готового скрипта: bin.install "tool.sh" => "tool"
-    # для Node-пакета с npm: system "npm", "install", *std_npm_args
+    # single script: bin.install "tool.sh" => "tool"
+    # Node package:  system "npm", "install", *std_npm_args
   end
 
   test do
@@ -73,49 +80,51 @@ class Tool < Formula
 end
 ```
 
-### Cask (готовые .app/.dmg/.zip, шрифты, плагины)
-
-```sh
-brew create --cask --tap atlet99/tap "https://example.com/download/Tool-1.2.3.dmg"
-$EDITOR "$(brew --repository)/Library/Taps/atlet99/homebrew-tap/Casks/tool.rb"
-brew audit --strict --cask atlet99/tap/tool
-brew install --cask atlet99/tap/tool
-```
-
-Шаблон (`Casks/tool.rb`, порядок stanza — по Cask Cookbook):
+Cask:
 
 ```ruby
 cask "tool" do
-  version "1.2.3"
-  sha256 "0000000000000000000000000000000000000000000000000000000000000000" # или :no_check для auto-update вне brew
+  arch arm: "aarch64", intel: "x64" # only if upstream ships per-arch files
 
-  url "https://example.com/download/Tool-#{version}.dmg"
+  version "1.2.3"
+  sha256 arm:   "0000000000000000000000000000000000000000000000000000000000000000",
+         intel: "1111111111111111111111111111111111111111111111111111111111111111"
+
+  url "https://example.com/Tool-#{version}.dmg"
   name "Tool"
   desc "One-line description"
   homepage "https://example.com/"
 
+  livecheck do
+    url :url
+    strategy :github_latest # only for GitHub releases
+  end
+
+  depends_on :macos
+
   app "Tool.app"
 
-  zap trash: "~/Library/Application Support/Tool"
+  zap trash: [
+    "~/Library/Application Support/com.example.tool",
+    "~/Library/Caches/com.example.tool",
+    "~/Library/Preferences/com.example.tool.plist",
+  ]
 end
 ```
 
-не забудьте: `sha256` считается `shasum -a 256 <файл>`, в `url` используйте `#{version}`.
+`sha256` is the output of `shasum -a 256 <downloaded file>`.
 
-## Структура репозитория
+</details>
 
+## Update and remove
+
+```sh
+brew update # taps update along with everything else
+brew uninstall --cask prisma-desk
+brew uninstall --zap --cask prisma-desk # also remove app data
+brew untap atlet99/tap
 ```
-Formula/    # *.rb — formulae (brew create --tap atlet99/tap <url>)
-Casks/      # *.rb — casks (brew create --cask --tap atlet99/tap <url>)
-Brewfile    # tap + все пакеты: brew bundle install ставит всё одной командой
-.github/workflows/tests.yml  # CI: brew test-bot --only-tap-syntax
-```
 
-Новый пакет = файл в `Formula/` или `Casks/` + строка в `Brewfile`, затем коммит и push
-(все, у кого tap подключён, получат его через `brew update`).
+## Links
 
-## Ссылки
-
-- [Документация Homebrew](https://docs.brew.sh/)
-- [Создаём tap](https://docs.brew.sh/Taps) · [Tap Trust](https://docs.brew.sh/Tap-Trust)
-- [Formula Cookbook](https://docs.brew.sh/Formula-Cookbook) · [Cask Cookbook](https://docs.brew.sh/Cask-Cookbook)
+[Homebrew documentation](https://docs.brew.sh/) · [Taps](https://docs.brew.sh/Taps) · [Tap Trust](https://docs.brew.sh/Tap-Trust) · [Formula Cookbook](https://docs.brew.sh/Formula-Cookbook) · [Cask Cookbook](https://docs.brew.sh/Cask-Cookbook)
